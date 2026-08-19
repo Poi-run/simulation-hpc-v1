@@ -1,0 +1,42 @@
+units metal
+dimension 3
+boundary p p p
+atom_style atomic
+lattice fcc 3.54
+region box block 0 16 0 16 0 16 units lattice
+create_box 2 box
+create_atoms 1 box
+set type 1 type/ratio 2 0.03 654321
+mass 1 58.933
+mass 2 52.000
+pair_style eam/alloy
+pair_coeff * * FeNiCrCoCu-with-ZBL.eam.alloy Co Cr
+neighbor 2.0 bin
+neigh_modify every 1 delay 0 check yes
+timestep 0.001
+fix relax all box/relax aniso 0.0 vmax 0.001
+min_style cg
+minimize 1.0e-10 1.0e-10 10000 100000
+unfix relax
+variable n equal count(all)
+variable e0 equal pe/v_n
+variable lx0 equal lx
+variable ly0 equal ly
+variable lz0 equal lz
+print "system=FCC_CoCr3 seed=654321 stage=0K atoms=${n} energy_eV_per_atom=${e0} lx_A=${lx0} ly_A=${ly0} lz_A=${lz0}" file summary.txt screen yes
+write_data minimized_0K.lmp
+velocity all create 300.0 246813 dist gaussian mom yes rot yes
+fix npt_all all npt temp 300.0 300.0 0.1 aniso 0.0 0.0 1.0
+thermo 1000
+thermo_style custom step temp pe etotal press pxx pyy pzz lx ly lz
+dump traj all custom 1000 trajectory_300K.lammpstrj id type x y z
+dump_modify traj sort id
+run 100000
+unfix npt_all
+undump traj
+variable e300 equal pe/v_n
+variable lx300 equal lx
+variable ly300 equal ly
+variable lz300 equal lz
+print "system=FCC_CoCr3 seed=654321 stage=300K atoms=${n} energy_eV_per_atom=${e300} lx_A=${lx300} ly_A=${ly300} lz_A=${lz300}" append summary.txt screen yes
+write_data final_300K.lmp

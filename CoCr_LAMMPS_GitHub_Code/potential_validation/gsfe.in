@@ -1,0 +1,44 @@
+units           metal
+dimension       3
+boundary        p p m
+atom_style      atomic
+lattice         fcc 3.550 orient x 1 1 -2 orient y -1 1 0 orient z 1 1 1
+region          box block 0 3 0 2 0 12 units lattice
+create_box      2 box
+create_atoms    1 box
+set             group all type/fraction 2 0.03 123456
+pair_style      eam/alloy
+pair_coeff      * * FeNiCrCoCu-with-ZBL.eam.alloy Co Cr
+mass            1 58.933
+mass            2 51.996
+variable        z_mid equal "lz / 2.0 + 1.0"
+region          top_reg block INF INF INF INF ${z_mid} INF units box
+region          bot_reg block INF INF INF INF INF ${z_mid} units box
+group           top_group region top_reg
+group           bot_group region bot_reg
+min_style       cg
+minimize        1.0e-12 1.0e-12 10000 10000
+variable        E0 equal $(pe)
+variable        Area equal "lx * ly"
+variable        bp equal "3.550 / sqrt(6.0)"
+variable        total_shift equal "1.5 * v_bp"
+variable        num_steps equal 30
+variable        dx equal "v_total_shift / v_num_steps"
+fix             1 all setforce 0.0 0.0 NULL
+fix             out_file all print 1 "step u_over_b shift_A gamma_mJ_m2" file GSFE_curve_data.txt title "Step u_over_b shift_A gamma_mJ_m2" screen no
+variable        i loop ${num_steps}
+label           loop_gsfe
+displace_atoms  top_group move ${dx} 0.0 0.0 units box
+min_style       cg
+minimize        1.0e-10 1.0e-10 5000 5000
+variable        curr_E equal pe
+variable        u_shift equal "v_i * v_dx"
+variable        u_ratio equal "v_u_shift / v_bp"
+variable        gamma   equal "(v_curr_E - v_E0) / v_Area * 16021.76573"
+print           "Step ${i}/${num_steps} | u/b = ${u_ratio} | Shift = ${u_shift} A | GSFE = ${gamma} mJ/m2"
+print           "${i} ${u_ratio} ${u_shift} ${gamma}" append GSFE_curve_data.txt
+next            i
+jump            SELF loop_gsfe
+print "========================================================="
+print "  GSFE Calculation Completed! Data saved to GSFE_curve_data.txt"
+print "========================================================="

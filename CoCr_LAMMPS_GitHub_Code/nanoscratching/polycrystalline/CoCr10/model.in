@@ -1,0 +1,22 @@
+units           metal
+dimension       3
+boundary        p p f
+atom_style      atomic
+neighbor        3.0 bin
+timestep        0.001
+read_data       Co.lmp extra/atom/types 2
+change_box      all z final 0 206.48 units box
+set             type 1 type/ratio 2 0.10 123456
+mass            1 58.933
+mass            2 52.000
+mass            3 12.011
+lattice         diamond 3.56
+region          ball sphere 30.0 49.84 150.96 20.0 units box
+create_atoms    3 region ball
+min_style       cg
+minimize        1.0e-5 1.0e-7 1000 10000
+dump            1 all xyz 1 model_poly_CoCr10.xyz
+dump_modify     1 element Co Cr C
+run             0
+undump          1
+write_data      CoCr10_model.lmp

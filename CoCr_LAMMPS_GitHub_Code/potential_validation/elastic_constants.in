@@ -1,0 +1,75 @@
+units           metal
+dimension       3
+boundary        p p p
+atom_style      atomic
+lattice         fcc 3.550
+region          box block 0 10 0 10 0 10
+create_box      2 box
+create_atoms    1 box
+set             group all type/fraction 2 0.03 123456
+pair_style      eam/alloy
+pair_coeff      * * FeNiCrCoCu-with-ZBL.eam.alloy Co Cr
+mass            1 58.933
+mass            2 51.996
+change_box      all triclinic
+fix             relax_box all box/relax iso 0.0
+min_style       cg
+minimize        1.0e-12 1.0e-12 10000 10000
+unfix           relax_box
+variable        N_atoms  equal count(all)
+variable        E_total  equal pe
+variable        E_coh    equal "v_E_total / v_N_atoms"
+variable        lx0      equal lx
+variable        ly0      equal ly
+variable        lz0      equal lz
+variable        a_final  equal "v_lx0 / 10.0"
+variable        p0xx equal $(pxx)
+variable        p0yy equal $(pyy)
+variable        p0xy equal $(pxy)
+change_box      all x scale 1.001 remap units box
+min_style       cg
+minimize        1.0e-12 1.0e-12 10000 10000
+variable        pxx_pos equal $(pxx)
+variable        pyy_pos equal $(pyy)
+change_box      all x final 0 ${lx0} remap units box
+min_style       cg
+minimize        1.0e-12 1.0e-12 10000 10000
+change_box      all x scale 0.999 remap units box
+min_style       cg
+minimize        1.0e-12 1.0e-12 10000 10000
+variable        pxx_neg equal $(pxx)
+variable        pyy_neg equal $(pyy)
+change_box      all x final 0 ${lx0} remap units box
+min_style       cg
+minimize        1.0e-12 1.0e-12 10000 10000
+variable        C11 equal "-(v_pxx_pos - v_pxx_neg) / 0.002 / 10000.0"
+variable        C12 equal "-(v_pyy_pos - v_pyy_neg) / 0.002 / 10000.0"
+variable        d_xy equal "0.001 * v_ly0"
+change_box      all xy final ${d_xy} remap units box
+min_style       cg
+minimize        1.0e-12 1.0e-12 10000 10000
+variable        pxy_pos equal $(pxy)
+change_box      all xy final 0.0 remap units box
+min_style       cg
+minimize        1.0e-12 1.0e-12 10000 10000
+variable        d_xy_neg equal "-0.001 * v_ly0"
+change_box      all xy final ${d_xy_neg} remap units box
+min_style       cg
+minimize        1.0e-12 1.0e-12 10000 10000
+variable        pxy_neg equal $(pxy)
+change_box      all xy final 0.0 remap units box
+min_style       cg
+minimize        1.0e-12 1.0e-12 10000 10000
+variable        C44    equal "-(v_pxy_pos - v_pxy_neg) / 0.002 / 10000.0"
+variable        Bulk_B equal "(v_C11 + 2.0*v_C12) / 3.0"
+print "========================================================="
+print "  Co-3 at.% Cr Physical Properties & Elastic Constants   "
+print "  Equilibrium Lattice Constant a0 = ${a_final} Angstrom"
+print "  Cohesive Energy Ecoh            = ${E_coh} eV/atom"
+print "  Elastic Constant C11            = ${C11} GPa"
+print "  Elastic Constant C12            = ${C12} GPa"
+print "  Elastic Constant C44            = ${C44} GPa"
+print "  Bulk Modulus B                  = ${Bulk_B} GPa"
+print "========================================================="
+fix extra all print 1 "${a_final} ${E_coh} ${C11} ${C12} ${C44} ${Bulk_B}" file TableS1_results.txt title "a0 Ecoh C11 C12 C44 Bulk_B" screen no
+run 0

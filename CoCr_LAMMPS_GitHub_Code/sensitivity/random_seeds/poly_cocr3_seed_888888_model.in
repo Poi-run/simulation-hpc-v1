@@ -1,0 +1,21 @@
+units           metal
+boundary        p p f
+atom_style      atomic
+neighbor        3.0 bin
+timestep        0.001
+read_data       model_poly.lmp extra/atom/types 2
+change_box      all z final 0 206.48 units box
+set             type 1 type/ratio 2 0.03 888888
+mass            1 58.93
+mass            2 52.00
+mass            3 12.00
+lattice         diamond 3.56
+region          ball sphere 30 49.84 150.96 20 units box
+create_atoms    3 region ball
+min_style       cg
+minimize        1e-5 1e-7 1000 10000
+dump            1 all xyz 1 model33.xyz
+dump_modify     1 element Co Cr C
+run             0
+undump          1
+write_data      model33.lmp

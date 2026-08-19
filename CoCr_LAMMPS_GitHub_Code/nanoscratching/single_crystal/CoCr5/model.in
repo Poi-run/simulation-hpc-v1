@@ -1,0 +1,23 @@
+units metal
+boundary p p f
+atom_style atomic
+neighbor 3.0 bin
+timestep 0.001
+lattice fcc 3.56
+region sim_box block 0 56 0 28 0 58 units lattice
+create_box 3 sim_box
+region substrate block 0 56 0 28 0 34 units lattice
+create_atoms 1 region substrate
+set type 1 type/ratio 2 0.05 123456
+mass 1 58.93
+mass 2 52.00
+mass 3 12.00
+lattice diamond 3.56
+region ball sphere 30 49.84 150.96 20 units box
+create_atoms 3 region ball
+minimize 1e-5 1e-7 1000 10000
+dump 1 all xyz 1 model.xyz
+dump_modify 1 element Co Cr C
+run 0
+undump 1
+write_data model.lmp

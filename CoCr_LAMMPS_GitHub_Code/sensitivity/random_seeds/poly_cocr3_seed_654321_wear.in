@@ -1,0 +1,53 @@
+units metal
+dimension 3
+boundary p p f
+atom_style atomic
+read_data model33.lmp
+group substrate type 1 2
+group indenter type 3
+region boundary block INF INF INF INF INF 15 units box
+region temp_layer block INF INF INF INF 15 30 units box
+group boundary region boundary
+group temp_layer region temp_layer
+group Newton_layer subtract substrate boundary temp_layer
+group N-t_layer union temp_layer Newton_layer
+pair_style hybrid eam/alloy tersoff lj/cut 10
+pair_coeff * * eam/alloy FeNiCrCoCu-with-ZBL.eam.alloy Co Cr NULL
+pair_coeff * * tersoff SiC.tersoff NULL NULL C
+pair_coeff 1 3 lj/cut 0.038281 2.842
+pair_coeff 2 3 lj/cut 0.037758 2.868
+neighbor 3.0 bin
+neigh_modify every 1 delay 0 check yes
+timestep 0.001
+velocity N-t_layer create 300.0 654321 dist gaussian
+velocity boundary set 0.0 0.0 0.0 units box
+fix 2 boundary setforce 0.0 0.0 0.0
+min_style       cg
+minimize        1.0e-6 1.0e-8 1000 10000
+reset_timestep  0
+fix 1 N-t_layer nvt temp 300 300 0.1
+thermo 1000
+thermo_style custom step temp etotal ke pe press pxx pyy pzz
+run 40000
+unfix 1
+reset_timestep 0
+variable S equal step
+fix 3 N-t_layer nve
+fix 4 temp_layer temp/rescale 10 300 300 10.0 1.0
+compute newtemp temp_layer temp
+fix_modify 4 temp newtemp
+fix 5 indenter move linear 0.0 0.0 -1.0 units box
+thermo 1000
+thermo_style custom step press pxx pyy pzz pe ke temp
+run 30000
+unfix 5
+reset_timestep 0
+compute force Newton_layer group/group indenter
+variable force_xx equal c_force[1]*1.602
+variable force_yy equal c_force[2]*1.602
+variable force_zz equal c_force[3]*1.602
+fix 6 indenter move linear 1.0 0.0 0.0 units box
+fix 7 all print 1000 "${S} ${force_xx} ${force_yy} ${force_zz}" file friction_force.txt screen no
+thermo 1000
+thermo_style custom step temp etotal ke pe press v_force_xx v_force_yy v_force_zz
+run 160000

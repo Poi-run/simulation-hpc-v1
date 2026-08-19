@@ -1,0 +1,16 @@
+units           metal
+boundary        p p f
+atom_style      atomic
+neighbor        3.0 bin
+timestep        0.001
+read_data       duojingCo.lmp extra/atom/types 2
+change_box      all z final 0 206.48 units box
+mass            1 58.93
+mass            2 52.00
+mass            3 12.00
+lattice         diamond 3.56
+region          ball sphere 30 49.84 150.96 20 units box
+create_atoms    3 region ball
+min_style       cg
+minimize        1e-5 1e-7 1000 10000
+write_data      duojingCoCr0_model.lmp
